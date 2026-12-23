@@ -33,6 +33,7 @@ export function createApp({ config, memory, model, agents }) {
         name: model.name,
         models: model.models,
         configured: model.isConfigured(),
+        ready: model.ready,
       },
       webSearch: config.webSearch,
     });
@@ -40,13 +41,6 @@ export function createApp({ config, memory, model, agents }) {
 
   app.post('/api/chat', async (req, res, next) => {
     try {
-      if (!model.isConfigured()) {
-        throw new AppError(model.notConfiguredMessage, {
-          status: 503,
-          code: 'MODEL_NOT_CONFIGURED',
-        });
-      }
-
       const { message, conversationId: rawConversationId, model: requestedModel } = req.body ?? {};
 
       if (typeof message !== 'string' || message.trim().length === 0) {
@@ -74,7 +68,7 @@ export function createApp({ config, memory, model, agents }) {
       res.json({
         conversationId,
         reply,
-        model: { provider: model.provider, name: usedModel },
+        model: { provider: model.providerFor(usedModel), name: usedModel },
       });
     } catch (error) {
       next(error);

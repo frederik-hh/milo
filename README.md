@@ -9,7 +9,7 @@ The separate Android and Windows apps are not in this version. They can both use
 - `server/` – Express server with `POST /api/chat`, `GET /api/conversations/:id/messages`, and `GET /api/health`.
 - `server/memory/store.js` – one shared memory store in `data/memory.json` (chat history and shared facts). The file is created on first start.
 - `server/agents/` – the chat agent. Inbox, Calendar, Research, and Coding can be added later as separate modules that share the memory store. See `server/agents/README.md`.
-- `server/models/` – the Gemini provider and the model factory. A second provider (OpenRouter) can be added here later.
+- `server/models/` – two providers and the model factory. `gemini.js` uses Google Gemini. `openai.js` uses any OpenAI-compatible API (OpenRouter, OpenAI, and others). The model factory sends each model name to the right provider.
 - `public/` – the chat UI in plain HTML, CSS, and JS. No build step.
 
 ## Run on Debian
@@ -50,7 +50,7 @@ Node.js 20 or newer is needed. Node.js 22 LTS is a good choice.
 
    Open <http://localhost:3000> on the ThinkCentre.
 
-   If `GEMINI_API_KEY` is empty, the server still starts. The chat then shows a clear error: "Milo is not configured yet. Add GEMINI_API_KEY to the .env file, then restart the server."
+   If `GEMINI_API_KEY` is empty, the server still starts. The chat then shows a clear error: "Milo is not configured for \"gemini-3.5-flash-lite\". Add GEMINI_API_KEY to the .env file, then restart the server."
 
 5. For always-on use, stop the test server with Ctrl+C, then start Milo with pm2:
 
@@ -109,20 +109,38 @@ The server needs internet access to reach Gemini. The phone or iPad only needs t
 | --- | --- | --- |
 | `PORT` | `3000` | Port for the server. |
 | `HOST` | `0.0.0.0` | Listen on all network interfaces. Use `127.0.0.1` to block other devices. |
-| `MODEL_PROVIDER` | `gemini` | Model backend. |
-| `MODEL_NAME` | `gemini-3.5-flash-lite` | Default Gemini model. `gemini-3.8-flash` is a stronger option. |
-| `MODELS` | `MODEL_NAME` only | Models in the chat page dropdown, comma separated. `MODEL_NAME` is always included. |
-| `WEB_SEARCH` | `true` | Let Milo use Google Search for chat replies. Set to `false` to turn it off. |
+| `MODEL_NAME` | `gemini-3.5-flash-lite` | Default model. It can be a Gemini model or an OpenAI-compatible model. |
+| `MODELS` | `MODEL_NAME` only | Models in the chat page dropdown, comma separated. Mix both providers here. `MODEL_NAME` is always included. |
+| `WEB_SEARCH` | `true` | Let Milo use Google Search for chat replies. Set to `false` to turn it off. Gemini models only. |
 | `GEMINI_API_KEY` | empty | Key from Google AI Studio. |
+| `OPENAI_API_KEY` | empty | Key for OpenRouter, OpenAI, or another OpenAI-compatible service. |
+| `OPENAI_BASE_URL` | `https://openrouter.ai/api/v1` | API base URL for the OpenAI-compatible service. For OpenAI itself use `https://api.openai.com/v1`. |
 | `MEMORY_FILE` | `./data/memory.json` | Shared memory file. |
+
+`MODEL_PROVIDER` is no longer used. Old `.env` files with that line still work. You can delete the line.
 
 Back up `data/memory.json` if you want to keep your history and facts.
 
-## Add OpenRouter later
+## Providers and model names
 
-1. Create `server/models/openrouter.js` with `createOpenRouterProvider({ modelName, apiKey })`, which returns `{ generate }` and uses the same input and output shape as `server/models/gemini.js`.
-2. Add it to `PROVIDERS` in `server/models/index.js`.
-3. Add `openrouter: readText(env.OPENROUTER_API_KEY, '')` to `keys` in `server/config.js`.
-4. Set `MODEL_PROVIDER=openrouter` and `MODEL_NAME` in `.env`, then restart.
+Milo picks the provider from the model name:
+
+- A name that starts with `gemini` and has no `/` goes to Gemini. Example: `gemini-2.5-flash`.
+- Any other name, or a name with `/`, goes to the OpenAI-compatible provider. Examples: `openai/gpt-4o-mini`, `openrouter/auto`, `llama-3.3-70b`.
+
+`MODEL_NAME` is the default model. It uses whichever provider its name belongs to. An unknown model name in a chat request falls back to `MODEL_NAME`.
+
+The persona, system prompt, and memory work the same way for both providers. The OpenAI-compatible provider does plain chat only. Milo does not send web search to it. For those models, the system prompt says that web search is off.
+
+To try a model from another service, add the model name to `MODELS`, set `OPENAI_API_KEY` and `OPENAI_BASE_URL`, then restart Milo. For example, to use an OpenAI-compatible service with a key from that service:
+
+```dotenv
+OPENAI_API_KEY=your-key-from-the-service
+OPENAI_BASE_URL=https://api.example.com/v1
+MODEL_NAME=provider/model-name
+MODELS=gemini-3.5-flash-lite,provider/model-name
+```
+
+Use the model name exactly as the service writes it. Then pick it in the chat page dropdown.
 
 The system prompt, memory, and chat agent do not need to change.

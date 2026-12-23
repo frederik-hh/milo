@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { AppError } from '../errors.js';
 
 const TIME_ZONE = 'Europe/Berlin';
 
@@ -41,14 +40,12 @@ export function createChatAgent({ memory, model, historyLimit = 24, webSearch = 
     name: 'chat',
 
     async handle({ conversationId, message, model: requestedModel }) {
-      if (!model.isConfigured()) {
-        throw new AppError(model.notConfiguredMessage, {
-          status: 503,
-          code: 'MODEL_NOT_CONFIGURED',
-        });
-      }
-
       const chosenModel = model.resolveModel(requestedModel);
+      model.assertReady(chosenModel);
+
+      // Web search only works with Gemini models. Other providers get plain chat.
+      const searchOn = Boolean(webSearch) && model.supportsWebSearch(chosenModel);
+
       const [history, sharedFacts] = await Promise.all([
         memory.getMessages(conversationId),
         memory.getFacts(),
@@ -57,8 +54,8 @@ export function createChatAgent({ memory, model, historyLimit = 24, webSearch = 
       const context = history.slice(-historyLimit);
       const reply = await model.generate({
         model: chosenModel,
-        webSearch,
-        system: buildSystemPrompt(sharedFacts, webSearch),
+        webSearch: searchOn,
+        system: buildSystemPrompt(sharedFacts, searchOn),
         messages: [...context, { role: 'user', content: message }],
       });
 

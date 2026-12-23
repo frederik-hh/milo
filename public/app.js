@@ -23,6 +23,9 @@ const els = {
 let conversationId = readStoredId();
 let selectedModel = readStoredModel();
 let availableModels = [];
+let defaultModelName = null;
+let readyByModel = {};
+let healthLoaded = false;
 let sending = false;
 let typingEl = null;
 
@@ -69,6 +72,17 @@ function storeModel(name) {
   }
 }
 
+function updateReadyStatus() {
+  if (!healthLoaded) return;
+  const modelName = selectedModel ?? defaultModelName;
+  const ready = modelName in readyByModel ? readyByModel[modelName] : true;
+  if (ready) {
+    setStatus('ready', 'Ready');
+  } else {
+    setStatus('warning', 'API key needed');
+  }
+}
+
 function setupModelPicker(models, defaultName) {
   availableModels = Array.isArray(models) && models.length > 0 ? models : [];
   if (availableModels.length === 0) {
@@ -104,12 +118,11 @@ async function refreshHealth() {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
+    defaultModelName = typeof data?.model?.name === 'string' ? data.model.name : null;
+    readyByModel = data?.model?.ready && typeof data.model.ready === 'object' ? data.model.ready : {};
+    healthLoaded = true;
     setupModelPicker(data?.model?.models, data?.model?.name);
-    if (data?.model?.configured) {
-      setStatus('ready', 'Ready');
-    } else {
-      setStatus('warning', 'API key needed');
-    }
+    updateReadyStatus();
   } catch {
     setStatus('offline', "Can't reach server");
   }
@@ -359,6 +372,7 @@ els.newChat.addEventListener('click', startNewChat);
 els.model.addEventListener('change', () => {
   selectedModel = els.model.value;
   storeModel(selectedModel);
+  updateReadyStatus();
 });
 
 window.addEventListener('online', refreshHealth);
