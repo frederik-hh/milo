@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { AppError } from '../errors.js';
 
 const TIME_ZONE = 'Europe/Berlin';
+
+// Edit server/persona.md to change Milo's personality and facts, then restart the server.
+const PERSONA = readFileSync(new URL('../persona.md', import.meta.url), 'utf8').trim();
 
 function buildSystemPrompt(sharedFacts) {
   const now = new Intl.DateTimeFormat('en-GB', {
@@ -10,15 +14,14 @@ function buildSystemPrompt(sharedFacts) {
   }).format(new Date());
 
   const lines = [
-    "You are Milo, Frederik's always-on personal assistant. He lives in Germany.",
+    PERSONA,
+    '',
     `Current date and time in Germany: ${now}.`,
-    'Reply in short, casual English. Use plain text only: no markdown, no headings, no bullet symbols.',
-    'Be direct and useful. If you do not know something, say so. Ask a short question only when you need more information.',
   ];
 
   const facts = Object.entries(sharedFacts);
   if (facts.length > 0) {
-    lines.push('', 'What you know about Frederik (use it when it helps, do not repeat it back):');
+    lines.push('', 'Extra shared facts (use them when they help, do not repeat them back):');
     for (const [key, value] of facts) {
       const text = typeof value === 'string' ? value : JSON.stringify(value);
       lines.push(`- ${key}: ${text}`);
