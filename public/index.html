@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f2eee5" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Milo, your personal assistant." />
+    <title>Milo</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">m</div>
+          <div class="brand-text">
+            <h1>Milo</h1>
+            <p class="status" id="status" data-state="checking">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="statusText">Checking…</span>
+            </p>
+          </div>
+        </div>
+        <button class="new-chat" id="newChat" type="button" aria-label="Start a new chat">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New chat</span>
+        </button>
+      </header>
+
+      <main class="messages" id="messages" aria-live="polite" aria-label="Chat with Milo"></main>
+
+      <div class="composer-area">
+        <form class="composer" id="composer" autocomplete="off">
+          <label class="sr-only" for="input">Message Milo</label>
+          <textarea
+            id="input"
+            name="message"
+            rows="1"
+            maxlength="4000"
+            placeholder="Message Milo…"
+            enterkeyhint="send"
+          ></textarea>
+          <button class="send" id="send" type="submit" aria-label="Send message" disabled>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5M6 11l6-6 6 6" />
+            </svg>
+          </button>
+        </form>
+        <p class="hint">Enter to send · Shift+Enter for a new line</p>
+      </div>
+    </div>
+  </body>
+</html>
