@@ -31,8 +31,10 @@ export function createApp({ config, memory, model, agents }) {
       model: {
         provider: model.provider,
         name: model.name,
+        models: model.models,
         configured: model.isConfigured(),
       },
+      webSearch: config.webSearch,
     });
   });
 
@@ -45,7 +47,7 @@ export function createApp({ config, memory, model, agents }) {
         });
       }
 
-      const { message, conversationId: rawConversationId } = req.body ?? {};
+      const { message, conversationId: rawConversationId, model: requestedModel } = req.body ?? {};
 
       if (typeof message !== 'string' || message.trim().length === 0) {
         throw new AppError('Type a message first.', {
@@ -63,12 +65,16 @@ export function createApp({ config, memory, model, agents }) {
       }
 
       const conversationId = readConversationId(rawConversationId, { optional: true });
-      const { reply } = await agents.chat.handle({ conversationId, message: text });
+      const { reply, model: usedModel } = await agents.chat.handle({
+        conversationId,
+        message: text,
+        model: requestedModel,
+      });
 
       res.json({
         conversationId,
         reply,
-        model: { provider: model.provider, name: model.name },
+        model: { provider: model.provider, name: usedModel },
       });
     } catch (error) {
       next(error);

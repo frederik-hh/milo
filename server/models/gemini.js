@@ -7,15 +7,7 @@ const TIMEOUT_MS = 45_000;
  * The key goes in a header, never in the URL.
  */
 export function createGeminiProvider({ modelName, apiKey, baseUrl }) {
-  async function generate({ system, messages }) {
-    const body = {
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((message) => ({
-        role: message.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: message.content }],
-      })),
-    };
-
+  async function post(body) {
     let response;
     try {
       response = await fetch(`${baseUrl}/models/${encodeURIComponent(modelName)}:generateContent`, {
@@ -41,6 +33,37 @@ export function createGeminiProvider({ modelName, apiKey, baseUrl }) {
     }
 
     const data = await response.json().catch(() => null);
+    return { response, data };
+  }
+
+  function buildBody(messages, system, withSearch) {
+    const body = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: message.content }],
+      })),
+    };
+    if (withSearch) {
+      body.tools = [{ google_search: {} }];
+    }
+    return body;
+  }
+
+  // Some models do not support the google_search tool. Try once without it.
+  function isGroundingError(status, data) {
+    if (status !== 400) return false;
+    const detail = typeof data?.error?.message === 'string' ? data.error.message : '';
+    return /google_search|google search|grounding|\btools?\b/i.test(detail);
+  }
+
+  async function generate({ system, messages, webSearch = false }) {
+    const withSearch = Boolean(webSearch);
+    let { response, data } = await post(buildBody(messages, system, withSearch));
+
+    if (withSearch && isGroundingError(response.status, data)) {
+      ({ response, data } = await post(buildBody(messages, system, false)));
+    }
 
     if (!response.ok) {
       const detail = typeof data?.error?.message === 'string' ? data.error.message.slice(0, 200) : '';

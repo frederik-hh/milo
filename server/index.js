@@ -18,7 +18,7 @@ async function main() {
   await memory.init();
 
   const model = createModel(config.model);
-  const agents = createAgents({ memory, model, historyLimit: config.historyLimit });
+  const agents = createAgents({ memory, model, historyLimit: config.historyLimit, webSearch: config.webSearch });
   const app = createApp({ config, memory, model, agents });
 
   const server = app.listen(config.port, config.host, () => {
@@ -31,6 +31,8 @@ async function main() {
     console.log(
       `Model: ${model.provider}/${model.name}${model.isConfigured() ? '' : ' (no API key yet)'}`,
     );
+    console.log(`Models: ${model.models.join(', ')}`);
+    console.log(`Web search: ${config.webSearch ? 'on' : 'off'}`);
     console.log(`Memory: ${memory.filePath}`);
   });
 

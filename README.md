@@ -110,7 +110,9 @@ The server needs internet access to reach Gemini. The phone or iPad only needs t
 | `PORT` | `3000` | Port for the server. |
 | `HOST` | `0.0.0.0` | Listen on all network interfaces. Use `127.0.0.1` to block other devices. |
 | `MODEL_PROVIDER` | `gemini` | Model backend. |
-| `MODEL_NAME` | `gemini-3.5-flash-lite` | Gemini model. `gemini-3.8-flash` is a stronger option. |
+| `MODEL_NAME` | `gemini-3.5-flash-lite` | Default Gemini model. `gemini-3.8-flash` is a stronger option. |
+| `MODELS` | `MODEL_NAME` only | Models in the chat page dropdown, comma separated. `MODEL_NAME` is always included. |
+| `WEB_SEARCH` | `true` | Let Milo use Google Search for chat replies. Set to `false` to turn it off. |
 | `GEMINI_API_KEY` | empty | Key from Google AI Studio. |
 | `MEMORY_FILE` | `./data/memory.json` | Shared memory file. |
 

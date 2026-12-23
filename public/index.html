@@ -35,6 +35,17 @@
       <main class="messages" id="messages" aria-live="polite" aria-label="Chat with Milo"></main>
 
       <div class="composer-area">
+        <div class="model-bar">
+          <label class="model-label" for="model">Model</label>
+          <div class="select-wrap">
+            <select class="model-select" id="model" name="model" disabled>
+              <option value="">Default</option>
+            </select>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </div>
+        </div>
         <form class="composer" id="composer" autocomplete="off">
           <label class="sr-only" for="input">Message Milo</label>
           <textarea

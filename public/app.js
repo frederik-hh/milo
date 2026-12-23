@@ -5,6 +5,7 @@ const API = {
 };
 
 const STORAGE_KEY = 'milo.conversationId';
+const MODEL_STORAGE_KEY = 'milo.model';
 const CONVERSATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_INPUT_HEIGHT = 148;
 
@@ -16,9 +17,12 @@ const els = {
   newChat: document.querySelector('#newChat'),
   status: document.querySelector('#status'),
   statusText: document.querySelector('#statusText'),
+  model: document.querySelector('#model'),
 };
 
 let conversationId = readStoredId();
+let selectedModel = readStoredModel();
+let availableModels = [];
 let sending = false;
 let typingEl = null;
 
@@ -45,6 +49,49 @@ function storeId(id) {
   }
 }
 
+function readStoredModel() {
+  try {
+    return localStorage.getItem(MODEL_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function storeModel(name) {
+  try {
+    if (name) {
+      localStorage.setItem(MODEL_STORAGE_KEY, name);
+    } else {
+      localStorage.removeItem(MODEL_STORAGE_KEY);
+    }
+  } catch {
+    // The picker still works for this page view when storage is blocked.
+  }
+}
+
+function setupModelPicker(models, defaultName) {
+  availableModels = Array.isArray(models) && models.length > 0 ? models : [];
+  if (availableModels.length === 0) {
+    return;
+  }
+
+  const fallback = availableModels.includes(defaultName) ? defaultName : availableModels[0];
+  els.model.replaceChildren(
+    ...availableModels.map((name) => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name === fallback ? `${name} (default)` : name;
+      return option;
+    }),
+  );
+
+  if (!selectedModel || !availableModels.includes(selectedModel)) {
+    selectedModel = fallback;
+  }
+  els.model.value = selectedModel;
+  els.model.disabled = false;
+}
+
 function setStatus(state, text) {
   els.status.dataset.state = state;
   els.statusText.textContent = text;
@@ -57,6 +104,7 @@ async function refreshHealth() {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
+    setupModelPicker(data?.model?.models, data?.model?.name);
     if (data?.model?.configured) {
       setStatus('ready', 'Ready');
     } else {
@@ -234,6 +282,7 @@ async function sendMessage(rawText) {
       body: JSON.stringify({
         message: text,
         conversationId: conversationId ?? undefined,
+        model: selectedModel ?? undefined,
       }),
     });
     const data = await response.json().catch(() => null);
@@ -306,6 +355,12 @@ els.input.addEventListener('keydown', (event) => {
 });
 
 els.newChat.addEventListener('click', startNewChat);
+
+els.model.addEventListener('change', () => {
+  selectedModel = els.model.value;
+  storeModel(selectedModel);
+});
+
 window.addEventListener('online', refreshHealth);
 
 /* Start */

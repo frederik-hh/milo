@@ -20,7 +20,26 @@ function readText(value, fallback) {
   return text || fallback;
 }
 
+function readBool(value, fallback) {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (['true', '1', 'yes', 'on'].includes(text)) return true;
+  if (['false', '0', 'no', 'off'].includes(text)) return false;
+  return fallback;
+}
+
+function readModels(value, defaultName) {
+  const list = (typeof value === 'string' ? value.split(',') : [])
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const unique = [...new Set(list)];
+  if (unique.length === 0) return [defaultName];
+  if (!unique.includes(defaultName)) unique.unshift(defaultName);
+  return unique;
+}
+
 export function loadConfig(env = process.env) {
+  const defaultModel = readText(env.MODEL_NAME, 'gemini-3.5-flash-lite');
+
   return {
     rootDir: ROOT_DIR,
     publicDir: path.join(ROOT_DIR, 'public'),
@@ -30,9 +49,11 @@ export function loadConfig(env = process.env) {
       ? path.resolve(ROOT_DIR, env.MEMORY_FILE)
       : path.join(ROOT_DIR, 'data', 'memory.json'),
     historyLimit: 24,
+    webSearch: readBool(env.WEB_SEARCH, true),
     model: {
       provider: readText(env.MODEL_PROVIDER, 'gemini').toLowerCase(),
-      name: readText(env.MODEL_NAME, 'gemini-3.5-flash-lite'),
+      name: defaultModel,
+      models: readModels(env.MODELS, defaultModel),
       baseUrl: readText(env.GEMINI_API_BASE_URL, 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, ''),
       keys: {
         gemini: readText(env.GEMINI_API_KEY, ''),

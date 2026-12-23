@@ -42,7 +42,8 @@ body {
 }
 
 button,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -345,6 +346,70 @@ button {
   flex: 0 0 auto;
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgba(242, 238, 229, 0), var(--bg) 24%);
+}
+
+.model-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 8px;
+}
+
+.model-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.select-wrap svg {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: var(--accent);
+}
+
+.model-select {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 32px 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.model-select:hover:not(:disabled) {
+  border-color: rgba(38, 101, 75, 0.45);
+}
+
+.model-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.model-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.model-select option {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .composer {

@@ -11,7 +11,7 @@ const PROVIDERS = {
   },
 };
 
-export function createModel({ provider, name, baseUrl, keys = {} }) {
+export function createModel({ provider, name, models = [name], baseUrl, keys = {} }) {
   const entry = PROVIDERS[provider];
 
   if (!entry) {
@@ -21,13 +21,30 @@ export function createModel({ provider, name, baseUrl, keys = {} }) {
   }
 
   const apiKey = keys[provider] || '';
-  const client = entry.create({ modelName: name, apiKey, baseUrl });
+  const available = models.length > 0 ? models : [name];
+
+  // Unknown model names are never sent to the provider. They use the default.
+  function resolveModel(requested) {
+    if (typeof requested !== 'string') return name;
+    const wanted = requested.trim();
+    return available.includes(wanted) ? wanted : name;
+  }
+
+  const clients = new Map();
+  function clientFor(modelName) {
+    if (!clients.has(modelName)) {
+      clients.set(modelName, entry.create({ modelName, apiKey, baseUrl }));
+    }
+    return clients.get(modelName);
+  }
 
   return {
     provider,
     name,
+    models: available,
     isConfigured: () => Boolean(apiKey),
     notConfiguredMessage: `Milo is not configured yet. Add ${entry.envName} to the .env file, then restart the server.`,
-    generate: (input) => client.generate(input),
+    resolveModel,
+    generate: (input) => clientFor(resolveModel(input.model)).generate(input),
   };
 }
